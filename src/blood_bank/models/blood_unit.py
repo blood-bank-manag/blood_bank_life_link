@@ -1,7 +1,16 @@
 """
-Writer: LifeLink Team
+Blood-unit domain model.
 
-BloodUnit domain model.
+A :class:`BloodUnit` represents one collected bag of blood. The model owns:
+
+* identity and barcode validation,
+* the R2 shelf-life rule (35 days after collection),
+* expiry helpers used by the stock and matching services,
+* conversion to and from database-row dictionaries.
+
+The model does not decide compatibility or issue units; those are service
+concerns. It also does not write status changes back to SQLite. Services call
+``update_status``/repository methods when they want to persist a change.
 """
 
 import re
@@ -18,10 +27,46 @@ from ..core import (
     parse_date,
     validate_blood_type,
 )
+from ._validation import (
+    optional_positive_int,
+    parse_enum,
+    raise_for_missing_fields,
+    require_positive_int,
+)
+
+__all__ = ("BloodUnit",)
+
+_REQUIRED_FIELDS = frozenset(
+    {
+        "id",
+        "barcode",
+        "donor_id",
+        "blood_type",
+        "collected",
+        "expires",
+        "status",
+    }
+)
 
 
 class BloodUnit:
-    """A single collected unit of blood and its 35-day shelf life (R2)."""
+    """A single collected unit of blood and its lifecycle.
+
+    Lifecycle: ``available`` -> ``issued`` or ``expired``. Issued units are
+    linked to a request; expired units stay in the database for history but are
+    excluded from valid stock by the repository queries.
+
+    Attributes:
+        id: Positive database ID.
+        barcode: Human-readable identifier in ``U-XXX`` format.
+        donor_id: ID of the donor who provided the unit.
+        blood_type: ABO/RhD type of the unit.
+        collected: Collection date; cannot be in the future.
+        expires: Expiry date; must be after ``collected``.
+        status: Current lifecycle state.
+        request_id: Request the unit was issued for, or ``None``.
+        donor_name: Optional display name supplied by repository joins.
+    """
 
     BARCODE_PATTERN = re.compile(r"^U-\d{3,}$")
 
@@ -41,6 +86,15 @@ class BloodUnit:
         request_id: int | None = None,
         donor_name: str | None = None,
     ) -> None:
+        """Create a validated blood unit.
+
+        ``collected`` is assigned before ``expires`` so the cross-field date
+        check runs during construction. Both setters also enforce the invariant
+        when a unit is changed later.
+
+        Raises:
+            ValidationError: On the first invalid field.
+        """
         self.id = id
         self.barcode = barcode
         self.donor_id = donor_id
@@ -62,12 +116,7 @@ class BloodUnit:
 
     @id.setter
     def id(self, value: int) -> None:
-        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-            raise ValidationError(
-                error_message(ErrorMessage.BAD_VALUE, field="id"),
-                field="BloodUnit",
-            )
-        self._id = value
+        self._id = require_positive_int(value, field="id", owner="BloodUnit")
 
     @property
     def barcode(self) -> str:
@@ -90,12 +139,7 @@ class BloodUnit:
 
     @donor_id.setter
     def donor_id(self, value: int) -> None:
-        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
-            raise ValidationError(
-                error_message(ErrorMessage.BAD_VALUE, field="donor_id"),
-                field="BloodUnit",
-            )
-        self._donor_id = value
+        self._donor_id = require_positive_int(value, field="donor_id", owner="BloodUnit")
 
     # --------------------------------------------------
     # Medical details
@@ -123,6 +167,16 @@ class BloodUnit:
                 error_message(ErrorMessage.DATE_IN_FUTURE),
                 field="BloodUnit",
             )
+
+        # If expires was assigned first, keep the invariant in this direction
+        # too. The constructor assigns collected first, so this branch is only
+        # for later re-assignment.
+        if hasattr(self, "_expires") and self._expires <= parsed:
+            raise ValidationError(
+                error_message(ErrorMessage.INVALID_EXPIRY),
+                field="BloodUnit",
+            )
+
         self._collected = parsed
 
     @property
@@ -147,16 +201,12 @@ class BloodUnit:
 
     @status.setter
     def status(self, value: BloodUnitStatus | str) -> None:
-        if isinstance(value, BloodUnitStatus):
-            self._status = value
-            return
-        try:
-            self._status = BloodUnitStatus(str(value))
-        except ValueError:
-            raise ValidationError(
-                error_message(ErrorMessage.BAD_VALUE, field="status"),
-                field="BloodUnit",
-            ) from None
+        self._status = parse_enum(
+            value,
+            BloodUnitStatus,
+            field="status",
+            owner="BloodUnit",
+        )
 
     @property
     def request_id(self) -> int | None:
@@ -165,25 +215,29 @@ class BloodUnit:
 
     @request_id.setter
     def request_id(self, value: int | None) -> None:
-        if value is not None and (
-            isinstance(value, bool) or not isinstance(value, int) or value <= 0
-        ):
-            raise ValidationError(
-                error_message(ErrorMessage.BAD_VALUE, field="request_id"),
-                field="BloodUnit",
-            )
-        self._request_id = value
+        self._request_id = optional_positive_int(
+            value,
+            field="request_id",
+            owner="BloodUnit",
+        )
 
     # --------------------------------------------------
     # Expiry rules
     # --------------------------------------------------
 
     def days_left(self, today: date | None = None) -> int:
-        """Return the number of days until expiry (negative when expired)."""
+        """Return days until expiry; negative values mean already expired.
+
+        Args:
+            today: Reference date; defaults to today.
+        """
         return (self.expires - (today or date.today())).days
 
     def is_expired(self, today: date | None = None) -> bool:
-        """Return ``True`` when the unit is past its expiry date."""
+        """Return ``True`` when the unit is past its expiry date.
+
+        A unit is still valid on its expiry date; it expires the following day.
+        """
         return (today or date.today()) > self.expires
 
     def is_expiring_soon(
@@ -191,12 +245,20 @@ class BloodUnit:
         today: date | None = None,
         days: int = Rules.EXPIRATION_WARNING_PERIOD_IN_DAYS,
     ) -> bool:
-        """Return ``True`` when the unit expires within ``days`` days."""
+        """Return ``True`` when the unit expires within ``days`` days.
+
+        The window is inclusive: a unit expiring today or in exactly ``days``
+        days counts as expiring soon.
+        """
         days_left = self.days_left(today)
         return 0 <= days_left <= days
 
     def update_status(self, today: date | None = None) -> None:
-        """Mark an available unit as expired when its date has passed."""
+        """Mark an available unit as expired when its date has passed.
+
+        This changes the in-memory model only. The repository's ``mark_expired``
+        performs the equivalent database update.
+        """
         if self.status == BloodUnitStatus.AVAILABLE and self.is_expired(today):
             self.status = BloodUnitStatus.EXPIRED
 
@@ -206,7 +268,11 @@ class BloodUnit:
 
     @classmethod
     def make_barcode(cls, number: int) -> str:
-        """Build a barcode such as ``U-042``."""
+        """Build a barcode such as ``U-042`` from a positive integer.
+
+        Raises:
+            ValidationError: When ``number`` is not a positive integer.
+        """
         if isinstance(number, bool) or not isinstance(number, int) or number < 1:
             raise ValidationError(
                 "Invalid unit number. Expected a positive integer.",
@@ -223,7 +289,11 @@ class BloodUnit:
         blood_type: BloodType | str,
         collected: date | str,
     ) -> "BloodUnit":
-        """Create a new available unit with the 35-day expiry calculated."""
+        """Create an available unit with the R2 expiry calculated.
+
+        The expiry is ``collected + 35 days``; callers should use this factory
+        instead of duplicating the shelf-life rule.
+        """
         collected_date = parse_date(collected)
         return cls(
             id=id,
@@ -241,22 +311,17 @@ class BloodUnit:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "BloodUnit":
-        """Create a unit from a database row or JSON-style dictionary."""
-        required = {
-            "id",
-            "barcode",
-            "donor_id",
-            "blood_type",
-            "collected",
-            "expires",
-            "status",
-        }
-        missing = required - data.keys()
-        if missing:
-            raise ValidationError(
-                f"Missing required fields: {', '.join(sorted(missing))}",
-                field="BloodUnit",
-            )
+        """Create a unit from a database row or JSON-style dictionary.
+
+        The status is refreshed in memory after construction, so a stale
+        ``available`` row whose expiry date has passed becomes ``expired`` in
+        the model. The database row is not modified.
+
+        Raises:
+            ValidationError: When required keys are missing or a field is
+                invalid.
+        """
+        raise_for_missing_fields(data, _REQUIRED_FIELDS, owner="BloodUnit")
 
         unit = cls(
             id=data["id"],
@@ -265,7 +330,7 @@ class BloodUnit:
             blood_type=data["blood_type"],
             collected=data["collected"],
             expires=data["expires"],
-            status=data.get("status", BloodUnitStatus.AVAILABLE),
+            status=data["status"],
             request_id=data.get("request_id"),
             donor_name=data.get("donor_name"),
         )

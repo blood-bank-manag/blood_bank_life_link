@@ -38,6 +38,13 @@ def test_can_receive_uses_abo_rhd_rules():
     assert can_receive("A-", "A+") is False
 
 
+def test_compatible_donor_types_returns_a_copy():
+    types = compatible_donor_types("A+")
+    types.append("Z+")
+
+    assert compatible_donor_types("A+") == ["A+", "A-", "O+", "O-"]
+
+
 # --------------------------------------------------------------------------
 # Donors and donations (R1/R4)
 # --------------------------------------------------------------------------
@@ -104,6 +111,20 @@ def test_register_rejects_duplicate_phone(donation):
         )
 
 
+def test_eligibility_for_never_donated_donor_has_clear_message(donation):
+    donor_id, _ = donation.register_donor(
+        "First Timer",
+        "B+",
+        date.today() - timedelta(days=365 * 25),
+        70,
+        "5550002222",
+    )
+
+    result = donation.check_eligibility(donor_id)
+    assert result["eligible"] is True
+    assert result["message"] == "Eligible: no previous donation"
+
+
 def test_delete_donor_is_refused_when_units_exist(donation):
     with pytest.raises(ValidationError):
         donation.delete_donor(1)
@@ -157,6 +178,17 @@ def test_export_stock_csv_writes_header_and_rows(stock, tmp_path):
     assert len(lines) == len(stock.valid_units()) + 1
 
 
+def test_export_requests_csv_writes_header_and_rows(stock, matching, tmp_path):
+    target = tmp_path / "exports" / "requests.csv"
+    path, message = stock.export_requests_csv(target)
+
+    assert path == str(target)
+    assert "Requests exported" in message
+    lines = target.read_text(encoding="utf-8-sig").splitlines()
+    assert lines[0].startswith("id,hospital,blood_type,units,issued_count,remaining,status,urgent")
+    assert len(lines) == len(matching.list_requests()) + 1
+
+
 # --------------------------------------------------------------------------
 # Requests, matching and partial issuing (R5/R6)
 # --------------------------------------------------------------------------
@@ -178,6 +210,7 @@ def test_suggest_and_issue_fulfils_a_pending_request(matching):
     assert result["issued_now"] == 1
     assert result["issued_count"] == 3
     assert result["status"] == RequestStatus.FULFILLED.value
+    assert "Request #1 fulfilled" in result["message"]
     assert matching.get_request(1).is_complete is True
 
 
@@ -212,6 +245,23 @@ def test_issue_without_compatible_units_reports_failure(matching):
     result = matching.issue(request_id)
     assert result["success"] is False
     assert result["message"] == "No compatible units available"
+
+
+def test_issue_reports_failure_when_selected_units_disappear(matching, monkeypatch):
+    from blood_bank.services import matching_service
+
+    # Simulate another operator taking the suggested units between the
+    # suggestion and the issuing transaction.
+    monkeypatch.setattr(
+        matching_service.requests_repo,
+        "issue_units",
+        lambda *args, **kwargs: {"issued_now": 0, "issued_count": 2, "status": "pending"},
+    )
+
+    result = matching.issue(1)
+    assert result["success"] is False
+    assert result["message"] == "No compatible units available"
+    assert matching.get_request(1).status == RequestStatus.PENDING
 
 
 def test_cancel_only_allows_pending_requests(matching):

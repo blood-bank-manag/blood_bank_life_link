@@ -1,22 +1,27 @@
 """
-Writer: LifeLink Team
-
 Hospital request queue, compatible-unit suggestions and issuing.
+
+Displays a form to create hospital requests, a table of all requests, a table
+of compatible unit suggestions, and actions to create, suggest, issue and
+cancel requests. All data flows through the matching service.
 """
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 
 from ..core import BLOOD_TYPES, ValidationError
 from .feedback import show_error, show_info, show_warning
 from .theme import (
     BG,
-    BORDER,
+    DARK_RED,
     FONT,
+    MUTED,
     RED,
     TEXT,
     WHITE,
     blood_combobox,
+    card,
+    create_scrollable_treeview,
     form_entry,
     form_label,
     page_title,
@@ -24,11 +29,40 @@ from .theme import (
     secondary_button,
 )
 
+COLUMNS = ("id", "hospital", "type", "needed", "issued", "status", "urgent")
+
+COLUMN_TITLES = (
+    ("id", "ID", 50),
+    ("hospital", "Hospital", 260),
+    ("type", "Type", 80),
+    ("needed", "Needed", 80),
+    ("issued", "Issued", 80),
+    ("status", "Status", 100),
+    ("urgent", "Urgent", 80),
+)
+
+SUGGESTION_COLUMNS = ("unit", "type", "collected", "expires", "days_left")
+
+SUGGESTION_TITLES = (
+    ("unit", "Barcode", 100),
+    ("type", "Type", 80),
+    ("collected", "Collected", 110),
+    ("expires", "Expires", 110),
+    ("days_left", "Days Left", 90),
+)
+
 
 class RequestsPage(tk.Frame):
     """Request form, request table and suggestion table."""
 
     def __init__(self, parent: tk.Misc, app) -> None:
+        """Build the requests page.
+
+        Args:
+            parent: The content frame this page is packed into.
+            app: The main application instance, used to access services and
+                trigger a full refresh after data-changing actions.
+        """
         super().__init__(parent, bg=BG)
         self.app = app
         self.hospital_var = tk.StringVar()
@@ -37,6 +71,10 @@ class RequestsPage(tk.Frame):
         self.urgent_var = tk.BooleanVar(value=False)
         self._build()
 
+    # ------------------------------------------------------------------
+    # Layout
+    # ------------------------------------------------------------------
+
     def _build(self) -> None:
         page_title(
             self,
@@ -44,13 +82,7 @@ class RequestsPage(tk.Frame):
             "Create hospital requests, suggest compatible units and issue stock.",
         )
 
-        form = tk.Frame(
-            self,
-            bg=WHITE,
-            highlightbackground=BORDER,
-            highlightthickness=1,
-        )
-        form.pack(fill="x", padx=30, pady=(0, 10))
+        form = card(self, fill="x", padx=32, pady=(0, 10))
 
         form_label(form, "Hospital").grid(row=0, column=0, padx=(20, 8), pady=10, sticky="w")
         form_entry(form, self.hospital_var, width=24).grid(
@@ -84,73 +116,33 @@ class RequestsPage(tk.Frame):
             command=self.create_request,
             bg=RED,
             fg=WHITE,
-            activebackground="#8F1420",
+            activebackground=DARK_RED,
             activeforeground=WHITE,
             font=(FONT, 10, "bold"),
             bd=0,
+            relief="flat",
             padx=18,
             pady=8,
             cursor="hand2",
         ).grid(row=1, column=0, columnspan=7, padx=20, pady=(0, 12), sticky="w")
 
-        requests_frame = tk.Frame(
-            self,
-            bg=WHITE,
-            highlightbackground=BORDER,
-            highlightthickness=1,
-        )
-        requests_frame.pack(fill="both", expand=True, padx=30, pady=(0, 8))
+        requests_frame = card(self, fill="both", expand=True, padx=32, pady=(0, 8))
+        self.tree = create_scrollable_treeview(requests_frame, COLUMNS, COLUMN_TITLES, height=4)
 
-        columns = ("id", "hospital", "type", "needed", "issued", "status", "urgent")
-        self.tree = ttk.Treeview(
-            requests_frame,
-            columns=columns,
-            show="headings",
-            height=4,
-        )
-        for column, title, width in (
-            ("id", "ID", 50),
-            ("hospital", "Hospital", 260),
-            ("type", "Type", 80),
-            ("needed", "Needed", 80),
-            ("issued", "Issued", 80),
-            ("status", "Status", 100),
-            ("urgent", "Urgent", 80),
-        ):
-            self.tree.heading(column, text=title)
-            self.tree.column(column, width=width, anchor="center")
-        self.tree.pack(fill="both", expand=True, padx=10, pady=10)
-
-        suggestion_frame = tk.LabelFrame(
-            self,
-            text=" Compatible Units Suggestion ",
+        suggestion_frame = card(self, fill="both", expand=True, padx=32, pady=(0, 8))
+        tk.Label(
+            suggestion_frame,
+            text="Compatible Units Suggestion",
             font=(FONT, 10, "bold"),
             bg=WHITE,
-            fg=TEXT,
-            bd=1,
-            relief="solid",
+            fg=MUTED,
+        ).pack(anchor="w", padx=12, pady=(10, 0))
+        self.suggestions = create_scrollable_treeview(
+            suggestion_frame, SUGGESTION_COLUMNS, SUGGESTION_TITLES, height=3
         )
-        suggestion_frame.pack(fill="both", expand=True, padx=30, pady=(0, 8))
-
-        self.suggestions = ttk.Treeview(
-            suggestion_frame,
-            columns=("unit", "type", "collected", "expires", "days_left"),
-            show="headings",
-            height=3,
-        )
-        for column, title, width in (
-            ("unit", "Barcode", 100),
-            ("type", "Type", 80),
-            ("collected", "Collected", 110),
-            ("expires", "Expires", 110),
-            ("days_left", "Days Left", 90),
-        ):
-            self.suggestions.heading(column, text=title)
-            self.suggestions.column(column, width=width, anchor="center")
-        self.suggestions.pack(fill="both", expand=True, padx=10, pady=10)
 
         actions = tk.Frame(self, bg=BG)
-        actions.pack(fill="x", padx=30, pady=(0, 14))
+        actions.pack(fill="x", padx=32, pady=(0, 14))
 
         primary_button(
             actions,
@@ -206,6 +198,8 @@ class RequestsPage(tk.Frame):
             )
 
     def _selected_request(self) -> tuple[str, ...] | None:
+        """Return the values of the selected request row, or ``None`` if nothing
+        is selected. Shows an info dialog when nothing is selected."""
         selection = self.tree.selection()
         if not selection:
             show_info("Select a request from the list first.")

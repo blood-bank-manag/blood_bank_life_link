@@ -1,23 +1,46 @@
 """
-Writer: LifeLink Team
-
 Donor list, search and donor actions.
+
+Displays a searchable table of donors and provides eligibility checks, donation
+recording, phone updates and safe deletion. Every action delegates to the
+donation service and refreshes the page on success.
 """
 
 import tkinter as tk
-from tkinter import messagebox, simpledialog, ttk
+from tkinter import messagebox, simpledialog
 
 from ..core import ValidationError
 from .feedback import show_error, show_info, show_warning
 from .theme import (
     BG,
-    BORDER,
     FONT,
     TEXT,
-    WHITE,
+    card,
+    create_scrollable_treeview,
+    form_entry,
     page_title,
     primary_button,
     secondary_button,
+)
+
+COLUMNS = (
+    "id",
+    "name",
+    "type",
+    "birth",
+    "weight",
+    "last_don",
+    "phone",
+)
+
+COLUMN_TITLES = (
+    ("id", "ID", 50),
+    ("name", "Name", 170),
+    ("type", "Blood Type", 100),
+    ("birth", "Birth Date", 110),
+    ("weight", "Weight", 80),
+    ("last_don", "Last Donation", 120),
+    ("phone", "Phone", 130),
 )
 
 
@@ -25,10 +48,21 @@ class DonorsPage(tk.Frame):
     """Searchable donor table with eligibility and donation actions."""
 
     def __init__(self, parent: tk.Misc, app) -> None:
+        """Build the donor list page.
+
+        Args:
+            parent: The content frame this page is packed into.
+            app: The main application instance, used to access services and
+                trigger a full refresh after data-changing actions.
+        """
         super().__init__(parent, bg=BG)
         self.app = app
         self.search_var = tk.StringVar()
         self._build()
+
+    # ------------------------------------------------------------------
+    # Layout
+    # ------------------------------------------------------------------
 
     def _build(self) -> None:
         page_title(
@@ -38,7 +72,7 @@ class DonorsPage(tk.Frame):
         )
 
         toolbar = tk.Frame(self, bg=BG)
-        toolbar.pack(fill="x", padx=30, pady=(0, 10))
+        toolbar.pack(fill="x", padx=32, pady=(0, 10))
 
         tk.Label(
             toolbar,
@@ -48,15 +82,8 @@ class DonorsPage(tk.Frame):
             fg=TEXT,
         ).pack(side="left")
 
-        entry = tk.Entry(
-            toolbar,
-            textvariable=self.search_var,
-            font=(FONT, 11),
-            bd=1,
-            relief="solid",
-            width=30,
-        )
-        entry.pack(side="left", padx=8, ipady=5)
+        entry = form_entry(toolbar, self.search_var, width=30)
+        entry.pack(side="left", padx=8, ipady=4)
         entry.bind("<Return>", lambda _event: self.search())
 
         primary_button(toolbar, "Search", self.search, side="left", padx=(0, 6))
@@ -68,31 +95,11 @@ class DonorsPage(tk.Frame):
             side="right",
         )
 
-        table_frame = tk.Frame(
-            self,
-            bg=WHITE,
-            highlightbackground=BORDER,
-            highlightthickness=1,
-        )
-        table_frame.pack(fill="both", expand=True, padx=30, pady=(0, 10))
-
-        columns = ("id", "name", "type", "birth", "weight", "last_don", "phone")
-        self.tree = ttk.Treeview(table_frame, columns=columns, show="headings")
-        for column, title, width in (
-            ("id", "ID", 50),
-            ("name", "Name", 170),
-            ("type", "Blood Type", 100),
-            ("birth", "Birth Date", 110),
-            ("weight", "Weight", 80),
-            ("last_don", "Last Donation", 120),
-            ("phone", "Phone", 130),
-        ):
-            self.tree.heading(column, text=title)
-            self.tree.column(column, width=width, anchor="center")
-        self.tree.pack(fill="both", expand=True, padx=10, pady=10)
+        table_frame = card(self, fill="both", expand=True, padx=32, pady=(0, 10))
+        self.tree = create_scrollable_treeview(table_frame, COLUMNS, COLUMN_TITLES)
 
         actions = tk.Frame(self, bg=BG)
-        actions.pack(fill="x", padx=30, pady=(0, 14))
+        actions.pack(fill="x", padx=32, pady=(0, 14))
 
         primary_button(
             actions,
@@ -159,6 +166,8 @@ class DonorsPage(tk.Frame):
             )
 
     def _selected(self) -> tuple[str, ...] | None:
+        """Return the values of the selected donor row, or ``None`` if nothing
+        is selected. Shows an info dialog when nothing is selected."""
         selection = self.tree.selection()
         if not selection:
             show_info("Select a donor from the list first.")

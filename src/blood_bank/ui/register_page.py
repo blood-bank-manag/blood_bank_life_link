@@ -1,7 +1,9 @@
 """
-Writer: LifeLink Team
-
 Donor registration form.
+
+Collects a donor's name, phone, birth date, weight and blood type, validates
+the input, and delegates persistence to the donation service. On success the
+form is cleared and the dashboard/donor list are refreshed.
 """
 
 import tkinter as tk
@@ -11,12 +13,13 @@ from .date_input import DateInput
 from .feedback import show_error, show_info
 from .theme import (
     BG,
-    BORDER,
+    DARK_RED,
     FONT,
+    MUTED,
     RED,
-    TEXT,
     WHITE,
     blood_combobox,
+    card,
     form_entry,
     form_label,
     page_title,
@@ -27,6 +30,13 @@ class RegisterPage(tk.Frame):
     """Form for registering a new donor."""
 
     def __init__(self, parent: tk.Misc, app) -> None:
+        """Build the registration form.
+
+        Args:
+            parent: The content frame this page is packed into.
+            app: The main application instance, used to access services and
+                trigger a full refresh after registration.
+        """
         super().__init__(parent, bg=BG)
         self.app = app
         self.name_var = tk.StringVar()
@@ -35,6 +45,10 @@ class RegisterPage(tk.Frame):
         self.blood_var = tk.StringVar(value=BLOOD_TYPES[0])
         self._build()
 
+    # ------------------------------------------------------------------
+    # Layout
+    # ------------------------------------------------------------------
+
     def _build(self) -> None:
         page_title(
             self,
@@ -42,13 +56,7 @@ class RegisterPage(tk.Frame):
             "Donors must be 18–65 years old and weigh at least 50 kg.",
         )
 
-        form = tk.Frame(
-            self,
-            bg=WHITE,
-            highlightbackground=BORDER,
-            highlightthickness=1,
-        )
-        form.pack(fill="x", padx=30, pady=8)
+        form = card(self, fill="x", padx=32, pady=8)
 
         form_label(form, "Full Name").grid(
             row=0,
@@ -132,10 +140,11 @@ class RegisterPage(tk.Frame):
             command=self.register,
             bg=RED,
             fg=WHITE,
-            activebackground="#8F1420",
+            activebackground=DARK_RED,
             activeforeground=WHITE,
             font=(FONT, 10, "bold"),
             bd=0,
+            relief="flat",
             padx=18,
             pady=9,
             cursor="hand2",
@@ -143,15 +152,26 @@ class RegisterPage(tk.Frame):
 
         tk.Label(
             self,
-            text="Pick the day, month and year from the menus — no date format "
-            "to remember. The donor list updates immediately.",
+            text=(
+                "Pick the day, month and year from the menus — no date format "
+                "to remember. The donor list updates immediately."
+            ),
             font=(FONT, 9),
             bg=BG,
-            fg=TEXT,
-        ).pack(anchor="w", padx=36, pady=(4, 0))
+            fg=MUTED,
+        ).pack(anchor="w", padx=38, pady=(4, 0))
+
+    # ------------------------------------------------------------------
+    # Lifecycle
+    # ------------------------------------------------------------------
 
     def refresh(self) -> None:
-        """Registration has no list to refresh."""
+        """Registration has no list to refresh. Kept for the page interface."""
+        return None
+
+    # ------------------------------------------------------------------
+    # Actions
+    # ------------------------------------------------------------------
 
     def register(self) -> None:
         """Validate the form and ask the service to register the donor."""
@@ -196,11 +216,14 @@ class RegisterPage(tk.Frame):
             return
 
         show_info(f"{message}\nName: {name}\nBlood type: {blood_type}")
+        self._clear_form()
+        self.app.refresh_all()
+        self.app.show_page("donors")
+
+    def _clear_form(self) -> None:
+        """Reset every registration field to its default state."""
         self.name_var.set("")
         self.phone_var.set("")
         self.birth_input.clear()
         self.weight_var.set("50")
         self.blood_var.set(BLOOD_TYPES[0])
-
-        self.app.refresh_all()
-        self.app.show_page("donors")

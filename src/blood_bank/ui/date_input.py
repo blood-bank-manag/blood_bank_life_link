@@ -1,7 +1,10 @@
 """
-Writer: LifeLink Team
-
 A friendly day/month/year date input used by the donor registration form.
+
+The widget removes the need to remember the ``YYYY-MM-DD`` format and prevents
+impossible dates such as 31 February by adjusting the day list whenever the
+month or year changes. It also shows a live age hint so users can see whether
+the selected birth date fits the donor rules (18-65 years).
 """
 
 import calendar
@@ -18,14 +21,11 @@ MONTH_NAMES: tuple[str, ...] = tuple(calendar.month_name[1:])
 class DateInput(tk.Frame):
     """Three dropdowns (day, month, year) with a live age indicator.
 
-    The widget removes the need to remember the ``YYYY-MM-DD`` format and
-    prevents impossible dates such as 31 February by adjusting the day list
-    whenever the month or year changes.
+    Args:
+        parent: Parent widget.
+        first_year: Newest year in the dropdown. Defaults to the current year.
+        last_year: Oldest year in the dropdown. Defaults to 100 years ago.
     """
-
-    # ------------------------------------------------------------------
-    # Construction
-    # ------------------------------------------------------------------
 
     def __init__(
         self,
@@ -34,13 +34,6 @@ class DateInput(tk.Frame):
         first_year: int | None = None,
         last_year: int | None = None,
     ) -> None:
-        """Create an empty date input.
-
-        Args:
-            parent: Parent widget.
-            first_year: Newest year in the dropdown (defaults to this year).
-            last_year: Oldest year in the dropdown (defaults to 100 years ago).
-        """
         super().__init__(parent, bg=WHITE)
 
         today = date.today()
@@ -111,11 +104,11 @@ class DateInput(tk.Frame):
     # ------------------------------------------------------------------
 
     def get_date(self) -> date | None:
-        """Return the selected date, ``None`` when empty.
+        """Return the selected date, or ``None`` when all fields are empty.
 
         Raises:
-            ValueError: When only some fields are filled in, the year is out
-                of range, or the combined value is not a real calendar date.
+            ValueError: When only some fields are filled, the year is out of
+                range, or the combined value is not a real calendar date.
         """
         day_text = self.day_var.get().strip()
         month_text = self.month_var.get().strip()
@@ -156,7 +149,7 @@ class DateInput(tk.Frame):
     # ------------------------------------------------------------------
 
     def clear(self) -> None:
-        """Reset all three dropdowns."""
+        """Reset all three dropdowns and the hint text."""
         self.day_var.set("")
         self.month_var.set("")
         self.year_var.set("")

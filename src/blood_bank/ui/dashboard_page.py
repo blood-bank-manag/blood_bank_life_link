@@ -1,7 +1,8 @@
 """
-Writer: LifeLink Team
+Dashboard page: hero banner, stat cards, blood-group overview and alerts.
 
-Dashboard page: hero, stat cards, blood-group overview and alerts.
+Read-only overview of donors, stock and requests. Counters and cards are
+recomputed on every refresh from the service layer.
 """
 
 import tkinter as tk
@@ -11,24 +12,35 @@ from .feedback import show_error
 from .theme import (
     AMBER,
     BG,
+    BLUE,
     BORDER,
-    DARK_RED,
     FONT,
     GREEN,
     MUTED,
     RED,
-    SOFT_RED,
+    SIDEBAR,
+    SIDEBAR_TEXT,
     TEXT,
     WHITE,
     card,
     page_title,
 )
 
+LOW_STOCK_THRESHOLD = 5
+MEDIUM_STOCK_THRESHOLD = 10
+
 
 class DashboardPage(tk.Frame):
     """Read-only overview of donors, stock and requests."""
 
     def __init__(self, parent: tk.Misc, app) -> None:
+        """Build the dashboard page.
+
+        Args:
+            parent: The content frame this page is packed into.
+            app: The main application instance, used to access services for
+                dashboard data.
+        """
         super().__init__(parent, bg=BG)
         self.app = app
         self.stat_labels: dict[str, tk.Label] = {}
@@ -46,33 +58,42 @@ class DashboardPage(tk.Frame):
             "Welcome to the Blood Donation Management System",
         )
 
-        hero = tk.Frame(self, bg=SOFT_RED)
-        hero.pack(fill="x", padx=30, pady=(0, 10))
+        hero = tk.Frame(self, bg=SIDEBAR)
+        hero.pack(fill="x", padx=32, pady=(0, 12))
 
         tk.Label(
             hero,
             text="Donate Blood,\nSave Lives!",
             font=(FONT, 24, "bold"),
-            bg=SOFT_RED,
-            fg=DARK_RED,
+            bg=SIDEBAR,
+            fg=WHITE,
             justify="left",
-        ).pack(side="left", padx=25, pady=14)
+        ).pack(side="left", padx=28, pady=(16, 14))
 
         tk.Label(
             hero,
-            text="Every donation can make a difference.\n"
-            "Be the reason someone gets another chance.",
+            text=(
+                "Every donation can make a difference.\nBe the reason someone gets another chance."
+            ),
             font=(FONT, 11),
-            bg=SOFT_RED,
-            fg=TEXT,
+            bg=SIDEBAR,
+            fg=SIDEBAR_TEXT,
             justify="left",
         ).pack(side="left", padx=10)
+
+        tk.Label(
+            hero,
+            text="♥",
+            font=(FONT, 44, "bold"),
+            bg=SIDEBAR,
+            fg=RED,
+        ).pack(side="right", padx=28)
 
         stats = tk.Frame(self, bg=BG)
         stats.pack(fill="x", padx=30)
 
         self._stat_card(stats, "Total Donors", "donors", RED)
-        self._stat_card(stats, "Available Units", "units", "#2563EB")
+        self._stat_card(stats, "Available Units", "units", BLUE)
         self._stat_card(stats, "Pending Requests", "pending", AMBER)
         self._stat_card(stats, "Expiring Soon", "expiring", GREEN)
 
@@ -172,24 +193,39 @@ class DashboardPage(tk.Frame):
         )
         self.expiry_label.pack(anchor="w", padx=14, pady=(0, 8))
 
-    def _stat_card(self, parent: tk.Misc, title: str, key: str, color: str) -> None:
+    def _stat_card(
+        self,
+        parent: tk.Misc,
+        title: str,
+        key: str,
+        color: str,
+    ) -> None:
+        """Add a stat card with a title and a large numeric value.
+
+        Args:
+            parent: The frame holding the stat cards.
+            title: Human-readable card title.
+            key: Key used to look up this label later in ``self.stat_labels``.
+            color: Colour of the numeric value.
+        """
         frame = card(parent, side="left", expand=True, fill="x", padx=6)
+        tk.Frame(frame, bg=color, height=5).pack(fill="x")
         tk.Label(
             frame,
             text=title,
-            font=(FONT, 9),
+            font=(FONT, 9, "bold"),
             bg=WHITE,
             fg=MUTED,
-        ).pack(pady=(8, 1))
+        ).pack(pady=(10, 1))
 
         value = tk.Label(
             frame,
             text="0",
-            font=(FONT, 20, "bold"),
+            font=(FONT, 24, "bold"),
             bg=WHITE,
             fg=color,
         )
-        value.pack(pady=(0, 8))
+        value.pack(pady=(0, 10))
         self.stat_labels[key] = value
 
     # ------------------------------------------------------------------
@@ -226,9 +262,9 @@ class DashboardPage(tk.Frame):
             donor_label.config(text=f"{donor_counts[blood_type]} Donors")
 
             count = stock.get(blood_type, 0)
-            if count <= 5:
+            if count <= LOW_STOCK_THRESHOLD:
                 color = RED
-            elif count <= 10:
+            elif count <= MEDIUM_STOCK_THRESHOLD:
                 color = AMBER
             else:
                 color = GREEN

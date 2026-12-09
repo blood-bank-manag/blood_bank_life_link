@@ -1,39 +1,62 @@
 """
-Writer: LifeLink Team
-
 Demo data for the LifeLink presentation.
 
 The seed writes through the repositories, except for the deliberately
 underweight donor, which is inserted directly so the demo can show the R4
 rejection when someone tries to donate.
 
-Run with:
+The seed is destructive: :func:`reset_db` deletes the configured database file
+and recreates the schema before inserting anything. Do not run it against data
+you want to keep.
+
+Run with::
+
     uv run python -m blood_bank.db.seed
 """
 
-import os
+import sqlite3
 from datetime import date, timedelta
+from pathlib import Path
 
+from ..core import BloodUnitStatus
 from . import connection, donors_repo, requests_repo, units_repo
-from .connection import get_connection, init_db, set_db_path
+from .connection import connection_scope, init_db, set_db_path
 
+__all__ = (
+    "reset_db",
+    "seed_demo_data",
+    "seed_donors",
+    "seed_requests",
+    "seed_units",
+)
+
+# Captured once when the module is imported. Tests seed a fresh database in a
+# fixture, so a single stable reference date keeps the demo data deterministic
+# for the duration of that test.
 TODAY = date.today()
 
 
 def _ago(days: int) -> str:
+    """Return the ISO date ``days`` days before the seed reference date."""
     return (TODAY - timedelta(days=days)).isoformat()
 
 
 def reset_db() -> None:
-    """Delete the current database file and create an empty schema."""
-    path = connection.DB_PATH
-    if os.path.exists(path):
-        os.remove(path)
+    """Delete the configured database file and create an empty schema."""
+    path = Path(connection.DB_PATH)
+    if path.exists():
+        path.unlink()
     init_db()
 
 
-def seed_donors(conn) -> dict[str, int]:
-    """Insert the eight demo donors and return their IDs by name."""
+def seed_donors(conn: sqlite3.Connection) -> dict[str, int]:
+    """Insert the eight demo donors and return their IDs by name.
+
+    Hana A- is inserted directly rather than through
+    :func:`donors_repo.add_donor`: her 48 kg weight would fail R4 registration,
+    but the demo needs her in the table so a later donation attempt can show
+    the rejection.
+    """
     rows: list[tuple[str, str, str, float, str, str | None]] = [
         ("Karim M", "O-", "1985-03-10", 75, "1234567890", _ago(97)),
         ("Sara A", "A+", "1990-05-15", 65, "1234567891", _ago(30)),
@@ -48,8 +71,6 @@ def seed_donors(conn) -> dict[str, int]:
     ids: dict[str, int] = {}
     for name, blood_type, birth_date, weight, phone, last_donation in rows:
         if name == "Hana A-":
-            # 48 kg is valid in the model but intentionally underweight for
-            # registration, so the demo can exercise R4 at donation time.
             cursor = conn.execute(
                 """
                 INSERT INTO donors
@@ -58,7 +79,9 @@ def seed_donors(conn) -> dict[str, int]:
                 """,
                 (name, blood_type, birth_date, weight, phone, last_donation),
             )
-            ids[name] = cursor.lastrowid
+            if cursor.lastrowid is None:  # pragma: no cover - SQLite invariant
+                raise RuntimeError("SQLite did not return a donor ID")
+            ids[name] = int(cursor.lastrowid)
             continue
 
         ids[name] = donors_repo.add_donor(
@@ -74,8 +97,8 @@ def seed_donors(conn) -> dict[str, int]:
     return ids
 
 
-def seed_units(donors: dict[str, int], conn) -> int:
-    """Insert 35 units across six blood types."""
+def seed_units(donors: dict[str, int], conn: sqlite3.Connection) -> int:
+    """Insert 35 units across six blood types and return the unit count."""
     unit_counts = {
         "O-": 3,
         "A+": 18,
@@ -116,22 +139,33 @@ def seed_units(donors: dict[str, int], conn) -> int:
     return number - 1
 
 
-def _available_unit_ids(conn, blood_type: str, limit: int) -> list[int]:
+def _available_unit_ids(
+    conn: sqlite3.Connection,
+    blood_type: str,
+    limit: int,
+) -> list[int]:
+    """Return IDs of the oldest available units of one blood type."""
     rows = conn.execute(
         """
         SELECT id FROM blood_units
-        WHERE blood_type = ? AND status = 'available' AND expires >= ?
+        WHERE blood_type = ? AND status = ? AND expires >= ?
         ORDER BY collected ASC, id ASC
         LIMIT ?
         """,
-        (blood_type, TODAY.isoformat(), limit),
+        (blood_type, BloodUnitStatus.AVAILABLE.value, TODAY.isoformat(), limit),
     ).fetchall()
     return [int(row["id"]) for row in rows]
 
 
-def seed_requests(conn) -> None:
+def seed_requests(conn: sqlite3.Connection) -> None:
     """Create three requests: partial, pending and fulfilled."""
-    request_one, _, _ = _create(conn, "General Hospital", "A+", 3, True)
+    request_one = requests_repo.create_request(
+        "General Hospital",
+        "A+",
+        3,
+        True,
+        conn,
+    )
     # Two of three A+ units issued, so request 1 stays pending.
     requests_repo.issue_units(
         request_one,
@@ -139,9 +173,15 @@ def seed_requests(conn) -> None:
         conn,
     )
 
-    _create(conn, "City Hospital", "O-", 1, False)
+    requests_repo.create_request("City Hospital", "O-", 1, False, conn)
 
-    request_three, _, _ = _create(conn, "Children's Hospital", "A+", 2, False)
+    request_three = requests_repo.create_request(
+        "Children's Hospital",
+        "A+",
+        2,
+        False,
+        conn,
+    )
     requests_repo.issue_units(
         request_three,
         _available_unit_ids(conn, "A+", 2),
@@ -149,36 +189,27 @@ def seed_requests(conn) -> None:
     )
 
 
-def _create(conn, hospital: str, blood_type: str, units: int, urgent: bool):
-    # The service normally wraps this message; the seed only needs the ID.
-    request_id = requests_repo.create_request(
-        hospital,
-        blood_type,
-        units,
-        urgent,
-        conn,
-    )
-    return request_id, "", []
+def seed_demo_data(db_path: str | Path | None = None) -> None:
+    """Reset the database and insert the complete demo dataset.
 
+    Args:
+        db_path: Optional database path. When supplied, :func:`set_db_path`
+            is called first so the whole seed targets that file.
 
-def seed_demo_data(db_path: str | None = None) -> None:
-    """Reset the database and insert the complete demo dataset."""
+    The seed commits once at the end. A failure rolls the whole dataset back,
+    leaving the empty schema created by :func:`reset_db` rather than a partial
+    demo.
+    """
     if db_path is not None:
         set_db_path(db_path)
 
     reset_db()
-    connection = get_connection()
-    try:
-        donors = seed_donors(connection)
-        unit_count = seed_units(donors, connection)
-        seed_requests(connection)
-        connection.commit()
-        print(f"Seed complete: {len(donors)} donors, {unit_count} units, 3 requests")
-    except Exception:
-        connection.rollback()
-        raise
-    finally:
-        connection.close()
+    with connection_scope() as conn:
+        donors = seed_donors(conn)
+        unit_count = seed_units(donors, conn)
+        seed_requests(conn)
+
+    print(f"Seed complete: {len(donors)} donors, {unit_count} units, 3 requests")
 
 
 if __name__ == "__main__":

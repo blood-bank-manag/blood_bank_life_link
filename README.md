@@ -96,10 +96,12 @@ src/blood_bank/
 │   ├── reports.py           # CSV reports
 │   └── seed.py              # demo dataset
 ├── models/                  # domain models
+│   ├── _validation.py       # shared field-validation helpers
 │   ├── donor.py             # donor fields and eligibility rules
 │   ├── blood_unit.py        # unit fields and expiry rules
 │   └── request.py           # request fields and state
 ├── services/                # application services
+│   ├── _transaction.py      # commit/rollback boundary for writes
 │   ├── compatibility.py     # ABO/RhD compatibility table
 │   ├── donation_service.py  # registration and donations
 │   ├── stock_service.py     # stock board, alerts, CSV
@@ -115,6 +117,14 @@ src/blood_bank/
     ├── stock_page.py
     └── requests_page.py
 ```
+
+## Database conventions
+
+Repositories accept an optional `conn`. When it is omitted, the repository owns
+the transaction (commit on success, rollback on failure, close). When it is
+supplied, the caller owns commit/rollback, which lets a service group several
+writes atomically. `explain.md` §8 documents the full contract, the schema, and
+the seed dataset.
 
 ---
 

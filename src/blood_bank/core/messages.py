@@ -1,23 +1,47 @@
 """
 Writer: LifeLink Team
 
-All user-facing message templates, grouped by display severity.
+Central catalogue of user-facing message templates.
 
-Keeping messages in one module avoids drift between the UI, services and
-tests, and makes the PDF's exact wording easy to verify.
+Messages are grouped by display severity (error, warning, info). Keeping the
+wording here avoids drift between the UI, services and tests, and makes the
+specification's exact text easy to verify.
+
+Usage::
+
+    from blood_bank.core import ErrorMessage, error_message
+
+    raise ValidationError(error_message(ErrorMessage.FIELD_REQUIRED, field="name"))
+
+Templates use ``str.format`` placeholders. The ``*_message`` helpers are thin,
+typed wrappers around :meth:`MessageTemplate.render`; they exist so call sites
+stay readable and the intended severity is obvious.
 """
 
 from enum import StrEnum
 
+__all__ = (
+    "ErrorMessage",
+    "InfoMessage",
+    "MessageTemplate",
+    "WarningMessage",
+    "error_message",
+    "info_message",
+    "warning_message",
+)
+
 
 class MessageTemplate(StrEnum):
-    """Base class for message templates that support ``str.format`` values."""
+    """Base class for message templates that support ``str.format`` values.
+
+    ``StrEnum`` already makes ``str(template)`` return the raw template text,
+    so a template can be passed anywhere a plain string is expected. Use
+    :meth:`render` when the template contains ``{placeholders}``.
+    """
 
     def render(self, **values: object) -> str:
+        """Return the template with its ``{placeholders}`` filled in."""
         return self.value.format(**values)
-
-    def __str__(self) -> str:
-        return self.value
 
 
 class ErrorMessage(MessageTemplate):
@@ -30,6 +54,7 @@ class ErrorMessage(MessageTemplate):
     INVALID_BLOOD_TYPE = "Invalid blood type"
     DATE_FORMAT = "Date must be YYYY-MM-DD"
     DATE_IN_FUTURE = "Date cannot be in the future"
+    BIRTH_DATE_IN_PAST = "Birth date must be in the past"
     POSITIVE_NUMBER_REQUIRED = "{field} must be a positive number"
     BLOOD_TYPE_MISMATCH = "Blood type does not match donor record"
     DONOR_NOT_FOUND = "Donor not found"
@@ -62,23 +87,26 @@ class InfoMessage(MessageTemplate):
     DONOR_REGISTERED = "Donor registered (ID {donor_id})"
     REQUEST_CREATED = "Request #{request_id} created"
     REQUEST_FULFILLED = "Request #{request_id} fulfilled"
+    REQUEST_CANCELLED = "Request #{request_id} cancelled"
     EXPIRED_UNITS_REMOVED = "{count} expired unit(s) removed"
     STOCK_EXPORTED = "Stock exported to {path}"
+    REQUESTS_EXPORTED = "Requests exported to {path}"
     DONOR_ELIGIBILITY = "Eligible: {days} days since last"
+    ELIGIBLE_NO_PREVIOUS_DONATION = "Eligible: no previous donation"
     COMPATIBLE_NOTE = "{blood_type} is compatible"
     ONLY_AVAILABLE = "Only {available} of {needed} units available"
 
 
 def error_message(message: ErrorMessage, **values: object) -> str:
-    """Render an error message template."""
+    """Render an error template with the given placeholder values."""
     return message.render(**values)
 
 
 def warning_message(message: WarningMessage, **values: object) -> str:
-    """Render a warning message template."""
+    """Render a warning template with the given placeholder values."""
     return message.render(**values)
 
 
 def info_message(message: InfoMessage, **values: object) -> str:
-    """Render an information message template."""
+    """Render an information template with the given placeholder values."""
     return message.render(**values)

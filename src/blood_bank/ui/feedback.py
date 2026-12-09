@@ -1,7 +1,9 @@
 """
-Writer: LifeLink Team
+Centralised message dialogs and action error handling for the UI.
 
-Centralised message dialogs and action error handling.
+All user-facing dialogs go through these helpers so error, warning and
+information messages look consistent across pages. ``run_action`` wraps a
+service call in the standard try/except/feedback pattern.
 """
 
 from collections.abc import Callable
@@ -14,17 +16,32 @@ APP_NAME = "LifeLink"
 
 
 def show_info(message: str, title: str = APP_NAME) -> None:
-    """Show an information dialog."""
+    """Show an information dialog.
+
+    Args:
+        message: Text to display in the dialog.
+        title: Window title bar text.
+    """
     messagebox.showinfo(title, message)
 
 
 def show_warning(message: str, title: str = APP_NAME) -> None:
-    """Show a warning dialog."""
+    """Show a warning dialog.
+
+    Args:
+        message: Text to display in the dialog.
+        title: Window title bar text.
+    """
     messagebox.showwarning(title, message)
 
 
 def show_error(message: str, title: str = "Error") -> None:
-    """Show an error dialog."""
+    """Show an error dialog.
+
+    Args:
+        message: Text to display in the dialog.
+        title: Window title bar text.
+    """
     messagebox.showerror(title, message)
 
 
@@ -34,9 +51,19 @@ def run_action(
 ) -> Any:
     """Run a service action and centralise validation and feedback.
 
-    Expected failures become error dialogs, unexpected failures become a
-    generic error (without crashing the window), and returned dictionaries can
-    carry ``message`` and ``warnings`` values for the UI.
+    Expected failures (``ValidationError``) become error dialogs. Unexpected
+    failures become a generic error dialog so the window never crashes. When
+    the action returns a dictionary carrying ``message`` or ``warnings`` keys,
+    those are shown as info/warning dialogs. Finally, ``refresh`` is called if
+    supplied.
+
+    Args:
+        action: Callable that performs the service work and returns a result.
+        refresh: Optional callable invoked after a successful action to reload
+            the page's data.
+
+    Returns:
+        The value returned by ``action``, or ``None`` when an exception occurs.
     """
     try:
         result = action()

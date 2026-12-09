@@ -3,8 +3,10 @@ Writer: LifeLink Team
 
 In-memory services used by the "Mock Services" toggle and UI smoke tests.
 
-They deliberately expose the same methods and return the same model objects as
-the real services, so the UI never needs to know which mode is active.
+They deliberately expose the same UI-facing methods and return the same model
+objects as the real services, so the UI never needs to know which mode is
+active. The mock layer is a subset: for example, ``MockStockService`` does not
+implement ``export_requests_csv`` because the UI does not call it.
 """
 
 from datetime import date, timedelta
@@ -422,7 +424,7 @@ class MockDonationService:
 
         if eligible:
             message = (
-                "Eligible: no previous donation"
+                info_message(InfoMessage.ELIGIBLE_NO_PREVIOUS_DONATION)
                 if days_since is None
                 else info_message(InfoMessage.DONOR_ELIGIBILITY, days=days_since)
             )
@@ -651,7 +653,7 @@ class MockMatchingService:
         if not request.is_pending:
             raise ValidationError(ErrorMessage.REQUEST_NOT_PENDING.value)
         self.requests_repo.cancel_request(request_id)
-        return f"Request #{request_id} cancelled"
+        return info_message(InfoMessage.REQUEST_CANCELLED, request_id=request_id)
 
     def find_matches(
         self,
@@ -768,7 +770,8 @@ class MockMatchingService:
         return {
             "success": True,
             "message": (
-                f"Request fulfilled. {info_message(InfoMessage.OLDEST_UNIT_ISSUED)}"
+                f"{info_message(InfoMessage.REQUEST_FULFILLED, request_id=request.id)}. "
+                f"{info_message(InfoMessage.OLDEST_UNIT_ISSUED)}"
                 if request.is_complete
                 else info_message(InfoMessage.OLDEST_UNIT_ISSUED)
             ),

@@ -2,6 +2,14 @@
 Writer: LifeLink Team
 
 Public API of the shared ``core`` package.
+
+Import domain primitives from this package root::
+
+    from blood_bank.core import BloodType, Rules, ValidationError, parse_date
+
+The submodule layout (``constants``, ``exceptions``, ``messages``) is an
+implementation detail. Keeping imports pointed here lets the internals be
+reorganised without touching every layer of the application.
 """
 
 from .constants import (

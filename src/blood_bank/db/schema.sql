@@ -2,11 +2,14 @@
 -- schema.sql  |  LifeLink Blood Bank Manager
 -- Tables: donors, requests, blood_units
 --
--- Dates are stored as YYYY-MM-DD text.  Foreign keys are enabled in
--- db/connection.py on every connection.
+-- Dates are stored as YYYY-MM-DD text. SQLite has no dedicated
+-- date type; ISO text sorts correctly and works with date().
+-- Foreign keys are enabled in db/connection.py on every connection.
 -- ============================================================
 
 -- ---------- 1) donors ----------
+-- One row per person. Eligibility is not stored: it is derived from
+-- birth_date, weight_kg and last_donation by the Donor model.
 CREATE TABLE IF NOT EXISTS donors (
     id            INTEGER PRIMARY KEY AUTOINCREMENT,
     name          TEXT    NOT NULL,
@@ -19,6 +22,8 @@ CREATE TABLE IF NOT EXISTS donors (
 );
 
 -- ---------- 2) requests ----------
+-- issued_count is intentionally not stored here. It is derived from the
+-- blood_units linked to the request, so the two cannot drift apart.
 CREATE TABLE IF NOT EXISTS requests (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     hospital   TEXT    NOT NULL,
@@ -32,6 +37,8 @@ CREATE TABLE IF NOT EXISTS requests (
 );
 
 -- ---------- 3) blood_units ----------
+-- Lifecycle: available -> issued (linked to a request) or expired.
+-- Expired and issued rows stay in the table for history.
 CREATE TABLE IF NOT EXISTS blood_units (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     barcode    TEXT    NOT NULL UNIQUE,
@@ -49,9 +56,11 @@ CREATE TABLE IF NOT EXISTS blood_units (
 );
 
 -- ---------- Indexes ----------
+-- Queue ordering: urgent first, then oldest first (R6).
 CREATE INDEX IF NOT EXISTS idx_requests_queue
     ON requests (status, urgent, created_at);
 
+-- Valid-stock and expiry queries filter by status and blood type.
 CREATE INDEX IF NOT EXISTS idx_units_valid
     ON blood_units (status, blood_type, expires);
 
@@ -60,3 +69,8 @@ CREATE INDEX IF NOT EXISTS idx_units_status
 
 CREATE INDEX IF NOT EXISTS idx_units_request
     ON blood_units (request_id);
+
+-- Supports donor deletion checks and per-donor unit counts. SQLite does not
+-- create an index automatically for the child side of a foreign key.
+CREATE INDEX IF NOT EXISTS idx_units_donor
+    ON blood_units (donor_id);

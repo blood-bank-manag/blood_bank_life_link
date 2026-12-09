@@ -1,7 +1,13 @@
 """
-Writer: LifeLink Team
-
 Public API of the service layer.
+
+Services orchestrate repositories and domain models. They own commit/rollback
+for multi-step writes, apply business rules, and return UI-friendly results::
+
+    from blood_bank.services import DonationService, MatchingService, StockService
+
+The individual modules are implementation details. Services may import
+``core``, ``models`` and ``db``; they must not import ``ui``.
 """
 
 from .compatibility import can_receive, compatible_donor_types

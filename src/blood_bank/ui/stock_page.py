@@ -1,14 +1,16 @@
 """
-Writer: LifeLink Team
-
 Stock overview, unit table, expiry handling and CSV export.
+
+Displays per-blood-type stock cards, a table of all units, and actions to add a
+unit, remove expired units and export the stock board to CSV. Data is loaded
+from the stock service.
 """
 
 import os
 import subprocess
 import tkinter as tk
 from datetime import date
-from tkinter import filedialog, simpledialog, ttk
+from tkinter import filedialog, simpledialog
 
 from ..core import BLOOD_TYPES, ValidationError
 from .feedback import show_error, show_info, show_warning
@@ -22,20 +24,56 @@ from .theme import (
     RED,
     TEXT,
     WHITE,
+    card,
+    create_scrollable_treeview,
     page_title,
     primary_button,
     secondary_button,
 )
+
+COLUMNS = (
+    "barcode",
+    "type",
+    "donor",
+    "collected",
+    "expires",
+    "days_left",
+    "status",
+)
+
+COLUMN_TITLES = (
+    ("barcode", "Barcode", 90),
+    ("type", "Type", 70),
+    ("donor", "Donor", 150),
+    ("collected", "Collected", 110),
+    ("expires", "Expires", 110),
+    ("days_left", "Days Left", 90),
+    ("status", "Status", 90),
+)
+
+LOW_STOCK_THRESHOLD = 5
+MEDIUM_STOCK_THRESHOLD = 10
 
 
 class StockPage(tk.Frame):
     """Blood stock board for the laboratory technician."""
 
     def __init__(self, parent: tk.Misc, app) -> None:
+        """Build the stock page.
+
+        Args:
+            parent: The content frame this page is packed into.
+            app: The main application instance, used to access services and
+                trigger a full refresh after data-changing actions.
+        """
         super().__init__(parent, bg=BG)
         self.app = app
         self.stock_labels: dict[str, tk.Label] = {}
         self._build()
+
+    # ------------------------------------------------------------------
+    # Layout
+    # ------------------------------------------------------------------
 
     def _build(self) -> None:
         page_title(
@@ -45,46 +83,42 @@ class StockPage(tk.Frame):
         )
 
         overview = tk.Frame(self, bg=BG)
-        overview.pack(fill="x", padx=30)
+        overview.pack(fill="x", padx=32)
 
         for index, blood_type in enumerate(BLOOD_TYPES):
-            card = tk.Frame(
+            card_frame = tk.Frame(
                 overview,
                 bg=WHITE,
                 highlightbackground=BORDER,
                 highlightthickness=1,
             )
-            card.grid(row=0, column=index, padx=4, pady=4, sticky="nsew")
+            card_frame.grid(row=0, column=index, padx=4, pady=4, sticky="nsew")
             overview.columnconfigure(index, weight=1)
 
+            tk.Frame(card_frame, bg=RED, height=4).pack(fill="x")
+
             tk.Label(
-                card,
+                card_frame,
                 text=f"♥ {blood_type}",
                 font=(FONT, 11, "bold"),
                 fg=RED,
                 bg=WHITE,
-            ).pack(pady=(8, 2))
+            ).pack(pady=(10, 2))
 
             label = tk.Label(
-                card,
+                card_frame,
                 text="0",
-                font=(FONT, 17, "bold"),
+                font=(FONT, 19, "bold"),
                 fg=TEXT,
                 bg=WHITE,
             )
-            label.pack(pady=(0, 8))
+            label.pack(pady=(0, 10))
             self.stock_labels[blood_type] = label
 
         alerts = tk.Frame(self, bg=BG)
-        alerts.pack(fill="x", padx=30, pady=(10, 8))
+        alerts.pack(fill="x", padx=32, pady=(10, 8))
 
-        low_card = tk.Frame(
-            alerts,
-            bg=WHITE,
-            highlightbackground=BORDER,
-            highlightthickness=1,
-        )
-        low_card.pack(side="left", fill="both", expand=True, padx=(0, 6))
+        low_card = card(alerts, side="left", fill="both", expand=True, padx=(0, 6))
 
         tk.Label(
             low_card,
@@ -104,13 +138,7 @@ class StockPage(tk.Frame):
         )
         self.low_label.pack(anchor="w", padx=12, pady=(0, 8))
 
-        expiry_card = tk.Frame(
-            alerts,
-            bg=WHITE,
-            highlightbackground=BORDER,
-            highlightthickness=1,
-        )
-        expiry_card.pack(side="left", fill="both", expand=True, padx=(6, 0))
+        expiry_card = card(alerts, side="left", fill="both", expand=True, padx=(6, 0))
 
         tk.Label(
             expiry_card,
@@ -130,44 +158,11 @@ class StockPage(tk.Frame):
         )
         self.expiry_label.pack(anchor="w", padx=12, pady=(0, 8))
 
-        table_frame = tk.Frame(
-            self,
-            bg=WHITE,
-            highlightbackground=BORDER,
-            highlightthickness=1,
-        )
-        table_frame.pack(fill="both", expand=True, padx=30, pady=(0, 10))
-
-        columns = (
-            "barcode",
-            "type",
-            "donor",
-            "collected",
-            "expires",
-            "days_left",
-            "status",
-        )
-        self.tree = ttk.Treeview(
-            table_frame,
-            columns=columns,
-            show="headings",
-            height=8,
-        )
-        for column, title, width in (
-            ("barcode", "Barcode", 90),
-            ("type", "Type", 70),
-            ("donor", "Donor", 150),
-            ("collected", "Collected", 110),
-            ("expires", "Expires", 110),
-            ("days_left", "Days Left", 90),
-            ("status", "Status", 90),
-        ):
-            self.tree.heading(column, text=title)
-            self.tree.column(column, width=width, anchor="center")
-        self.tree.pack(fill="both", expand=True, padx=10, pady=10)
+        table_frame = card(self, fill="both", expand=True, padx=32, pady=(0, 10))
+        self.tree = create_scrollable_treeview(table_frame, COLUMNS, COLUMN_TITLES, height=8)
 
         actions = tk.Frame(self, bg=BG)
-        actions.pack(fill="x", padx=30, pady=(0, 14))
+        actions.pack(fill="x", padx=32, pady=(0, 14))
 
         primary_button(
             actions,
@@ -200,9 +195,9 @@ class StockPage(tk.Frame):
 
         for blood_type, label in self.stock_labels.items():
             count = board["stock"].get(blood_type, 0)
-            if count <= 5:
+            if count <= LOW_STOCK_THRESHOLD:
                 color = RED
-            elif count <= 10:
+            elif count <= MEDIUM_STOCK_THRESHOLD:
                 color = AMBER
             else:
                 color = GREEN
