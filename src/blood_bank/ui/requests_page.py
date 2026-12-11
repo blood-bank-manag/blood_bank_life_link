@@ -5,7 +5,7 @@ Hospital request queue, compatible-unit suggestions and issuing.
 """
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import messagebox
 
 from ..core import BLOOD_TYPES, ValidationError
 from .feedback import show_error, show_info, show_warning
@@ -17,6 +17,7 @@ from .theme import (
     TEXT,
     WHITE,
     blood_combobox,
+    data_table,
     form_entry,
     form_label,
     page_title,
@@ -91,7 +92,7 @@ class RequestsPage(tk.Frame):
             padx=18,
             pady=8,
             cursor="hand2",
-        ).grid(row=1, column=0, columnspan=7, padx=20, pady=(0, 12), sticky="w")
+        ).grid(row=1, column=0, columnspan=7, padx=20, pady=(0, 8), sticky="w")
 
         requests_frame = tk.Frame(
             self,
@@ -101,25 +102,19 @@ class RequestsPage(tk.Frame):
         )
         requests_frame.pack(fill="both", expand=True, padx=30, pady=(0, 8))
 
-        columns = ("id", "hospital", "type", "needed", "issued", "status", "urgent")
-        self.tree = ttk.Treeview(
+        self.tree = data_table(
             requests_frame,
-            columns=columns,
-            show="headings",
-            height=4,
+            (
+                ("id", "ID", 50),
+                ("hospital", "Hospital", 220),
+                ("type", "Type", 80),
+                ("needed", "Needed", 80),
+                ("issued", "Issued", 80),
+                ("status", "Status", 100),
+                ("urgent", "Urgent", 80),
+            ),
+            height=3,
         )
-        for column, title, width in (
-            ("id", "ID", 50),
-            ("hospital", "Hospital", 260),
-            ("type", "Type", 80),
-            ("needed", "Needed", 80),
-            ("issued", "Issued", 80),
-            ("status", "Status", 100),
-            ("urgent", "Urgent", 80),
-        ):
-            self.tree.heading(column, text=title)
-            self.tree.column(column, width=width, anchor="center")
-        self.tree.pack(fill="both", expand=True, padx=10, pady=10)
 
         suggestion_frame = tk.LabelFrame(
             self,
@@ -132,25 +127,20 @@ class RequestsPage(tk.Frame):
         )
         suggestion_frame.pack(fill="both", expand=True, padx=30, pady=(0, 8))
 
-        self.suggestions = ttk.Treeview(
+        self.suggestions = data_table(
             suggestion_frame,
-            columns=("unit", "type", "collected", "expires", "days_left"),
-            show="headings",
-            height=3,
+            (
+                ("unit", "Barcode", 100),
+                ("type", "Type", 80),
+                ("collected", "Collected", 110),
+                ("expires", "Expires", 110),
+                ("days_left", "Days Left", 90),
+            ),
+            height=2,
         )
-        for column, title, width in (
-            ("unit", "Barcode", 100),
-            ("type", "Type", 80),
-            ("collected", "Collected", 110),
-            ("expires", "Expires", 110),
-            ("days_left", "Days Left", 90),
-        ):
-            self.suggestions.heading(column, text=title)
-            self.suggestions.column(column, width=width, anchor="center")
-        self.suggestions.pack(fill="both", expand=True, padx=10, pady=10)
 
         actions = tk.Frame(self, bg=BG)
-        actions.pack(fill="x", padx=30, pady=(0, 14))
+        actions.pack(fill="x", padx=30, pady=(0, 10))
 
         primary_button(
             actions,

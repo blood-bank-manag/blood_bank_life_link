@@ -8,7 +8,7 @@ import os
 import subprocess
 import tkinter as tk
 from datetime import date
-from tkinter import filedialog, simpledialog, ttk
+from tkinter import filedialog, simpledialog
 
 from ..core import BLOOD_TYPES, ValidationError
 from .feedback import show_error, show_info, show_warning
@@ -22,9 +22,11 @@ from .theme import (
     RED,
     TEXT,
     WHITE,
+    data_table,
     page_title,
     primary_button,
     secondary_button,
+    wrap_to_width,
 )
 
 
@@ -103,6 +105,7 @@ class StockPage(tk.Frame):
             anchor="w",
         )
         self.low_label.pack(anchor="w", padx=12, pady=(0, 8))
+        wrap_to_width(self.low_label)
 
         expiry_card = tk.Frame(
             alerts,
@@ -129,6 +132,7 @@ class StockPage(tk.Frame):
             anchor="w",
         )
         self.expiry_label.pack(anchor="w", padx=12, pady=(0, 8))
+        wrap_to_width(self.expiry_label)
 
         table_frame = tk.Frame(
             self,
@@ -138,36 +142,22 @@ class StockPage(tk.Frame):
         )
         table_frame.pack(fill="both", expand=True, padx=30, pady=(0, 10))
 
-        columns = (
-            "barcode",
-            "type",
-            "donor",
-            "collected",
-            "expires",
-            "days_left",
-            "status",
-        )
-        self.tree = ttk.Treeview(
+        self.tree = data_table(
             table_frame,
-            columns=columns,
-            show="headings",
-            height=8,
+            (
+                ("barcode", "Barcode", 90),
+                ("type", "Type", 70),
+                ("donor", "Donor", 150),
+                ("collected", "Collected", 110),
+                ("expires", "Expires", 110),
+                ("days_left", "Days Left", 90),
+                ("status", "Status", 90),
+            ),
+            height=4,
         )
-        for column, title, width in (
-            ("barcode", "Barcode", 90),
-            ("type", "Type", 70),
-            ("donor", "Donor", 150),
-            ("collected", "Collected", 110),
-            ("expires", "Expires", 110),
-            ("days_left", "Days Left", 90),
-            ("status", "Status", 90),
-        ):
-            self.tree.heading(column, text=title)
-            self.tree.column(column, width=width, anchor="center")
-        self.tree.pack(fill="both", expand=True, padx=10, pady=10)
 
         actions = tk.Frame(self, bg=BG)
-        actions.pack(fill="x", padx=30, pady=(0, 14))
+        actions.pack(fill="x", padx=30, pady=(0, 10))
 
         primary_button(
             actions,

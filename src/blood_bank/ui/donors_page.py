@@ -5,7 +5,7 @@ Donor list, search and donor actions.
 """
 
 import tkinter as tk
-from tkinter import messagebox, simpledialog, ttk
+from tkinter import messagebox, simpledialog
 
 from ..core import ValidationError
 from .feedback import show_error, show_info, show_warning
@@ -15,6 +15,7 @@ from .theme import (
     FONT,
     TEXT,
     WHITE,
+    data_table,
     page_title,
     primary_button,
     secondary_button,
@@ -76,23 +77,22 @@ class DonorsPage(tk.Frame):
         )
         table_frame.pack(fill="both", expand=True, padx=30, pady=(0, 10))
 
-        columns = ("id", "name", "type", "birth", "weight", "last_don", "phone")
-        self.tree = ttk.Treeview(table_frame, columns=columns, show="headings")
-        for column, title, width in (
-            ("id", "ID", 50),
-            ("name", "Name", 170),
-            ("type", "Blood Type", 100),
-            ("birth", "Birth Date", 110),
-            ("weight", "Weight", 80),
-            ("last_don", "Last Donation", 120),
-            ("phone", "Phone", 130),
-        ):
-            self.tree.heading(column, text=title)
-            self.tree.column(column, width=width, anchor="center")
-        self.tree.pack(fill="both", expand=True, padx=10, pady=10)
+        self.tree = data_table(
+            table_frame,
+            (
+                ("id", "ID", 50),
+                ("name", "Name", 150),
+                ("type", "Blood Type", 100),
+                ("birth", "Birth Date", 110),
+                ("weight", "Weight", 80),
+                ("last_don", "Last Donation", 120),
+                ("phone", "Phone", 130),
+            ),
+            height=5,
+        )
 
         actions = tk.Frame(self, bg=BG)
-        actions.pack(fill="x", padx=30, pady=(0, 14))
+        actions.pack(fill="x", padx=30, pady=(0, 10))
 
         primary_button(
             actions,

@@ -4,6 +4,7 @@ Writer: LifeLink Team
 Shared colours, fonts and small widget helpers for the UI.
 """
 
+import sys
 import tkinter as tk
 from tkinter import ttk
 
@@ -24,7 +25,8 @@ AMBER = "#B45309"
 BORDER = "#E5E7EB"
 SOFT_RED = "#FCE4E8"
 
-FONT = "Segoe UI"
+# Segoe UI ships with Windows only; DejaVu Sans is the common Linux choice.
+FONT = "Segoe UI" if sys.platform == "win32" else "DejaVu Sans"
 BLOOD_TYPES = list(BLOOD_TYPE_VALUES)
 
 
@@ -57,10 +59,10 @@ def page_title(parent: tk.Misc, title: str, subtitle: str = "") -> None:
     tk.Label(
         parent,
         text=title,
-        font=(FONT, 24, "bold"),
+        font=(FONT, 20, "bold"),
         bg=BG,
         fg=TEXT,
-    ).pack(anchor="w", padx=30, pady=(14, 2))
+    ).pack(anchor="w", padx=30, pady=(8, 0))
 
     if subtitle:
         tk.Label(
@@ -69,7 +71,7 @@ def page_title(parent: tk.Misc, title: str, subtitle: str = "") -> None:
             font=(FONT, 11),
             bg=BG,
             fg=MUTED,
-        ).pack(anchor="w", padx=30, pady=(0, 8))
+        ).pack(anchor="w", padx=30, pady=(0, 6))
 
 
 def card(parent: tk.Misc, **pack) -> tk.Frame:
@@ -158,3 +160,56 @@ def blood_combobox(parent: tk.Misc, variable: tk.StringVar, width: int = 12) -> 
         width=width,
         font=(FONT, 11),
     )
+
+
+def data_table(parent: tk.Misc, columns, height: int) -> ttk.Treeview:
+    """Create a scrollable table whose columns cannot be resized with the mouse.
+
+    ``columns`` is a sequence of ``(key, title, width)``. ``height`` is the
+    minimum number of visible rows; the table grows when there is room.
+    """
+    holder = tk.Frame(parent, bg=WHITE)
+    holder.pack(fill="both", expand=True, padx=10, pady=8)
+
+    tree = ttk.Treeview(
+        holder,
+        columns=[key for key, _title, _width in columns],
+        show="headings",
+        height=height,
+    )
+    for key, title, width in columns:
+        tree.heading(key, text=title)
+        tree.column(key, width=width, minwidth=min(width, 60), anchor="center")
+
+    scrollbar = ttk.Scrollbar(holder, orient="vertical", command=tree.yview)
+    tree.configure(yscrollcommand=scrollbar.set)
+    scrollbar.pack(side="right", fill="y")
+    tree.pack(side="left", fill="both", expand=True)
+
+    lock_columns(tree)
+    return tree
+
+
+def lock_columns(tree: ttk.Treeview) -> None:
+    """Stop the user from resizing columns with the mouse (Windows and Linux)."""
+
+    def block_separator(event: tk.Event) -> str | None:
+        if tree.identify_region(event.x, event.y) == "separator":
+            return "break"
+        return None
+
+    # ttk only changes a column width while the left button is dragged, so
+    # swallowing every drag locks the widths wherever the drag started.
+    tree.bind("<B1-Motion>", lambda _event: "break")
+    # These two hide the resize cursor and ignore clicks on the separators.
+    tree.bind("<Motion>", block_separator)
+    tree.bind("<Button-1>", block_separator)
+
+
+def wrap_to_width(label: tk.Label, margin: int = 28) -> None:
+    """Wrap a label's text to its card so long alerts are never cut off."""
+
+    def rewrap(event: tk.Event) -> None:
+        label.configure(wraplength=max(event.width - margin, 100))
+
+    label.master.bind("<Configure>", rewrap, add="+")
