@@ -22,6 +22,7 @@ from .theme import (
     WHITE,
     card,
     page_title,
+    wrap_to_width,
 )
 
 
@@ -47,16 +48,16 @@ class DashboardPage(tk.Frame):
         )
 
         hero = tk.Frame(self, bg=SOFT_RED)
-        hero.pack(fill="x", padx=30, pady=(0, 10))
+        hero.pack(fill="x", padx=30, pady=(0, 8))
 
         tk.Label(
             hero,
             text="Donate Blood,\nSave Lives!",
-            font=(FONT, 24, "bold"),
+            font=(FONT, 17, "bold"),
             bg=SOFT_RED,
             fg=DARK_RED,
             justify="left",
-        ).pack(side="left", padx=25, pady=14)
+        ).pack(side="left", padx=25, pady=7)
 
         tk.Label(
             hero,
@@ -79,10 +80,10 @@ class DashboardPage(tk.Frame):
         tk.Label(
             self,
             text="Blood Group Overview",
-            font=(FONT, 16, "bold"),
+            font=(FONT, 13, "bold"),
             bg=BG,
             fg=TEXT,
-        ).pack(anchor="w", padx=30, pady=(12, 4))
+        ).pack(anchor="w", padx=30, pady=(8, 2))
 
         blood_frame = tk.Frame(self, bg=BG)
         blood_frame.pack(fill="x", padx=30)
@@ -98,7 +99,7 @@ class DashboardPage(tk.Frame):
                 row=index // 4,
                 column=index % 4,
                 padx=5,
-                pady=5,
+                pady=3,
                 sticky="nsew",
             )
             blood_frame.columnconfigure(index % 4, weight=1)
@@ -106,10 +107,10 @@ class DashboardPage(tk.Frame):
             tk.Label(
                 card_frame,
                 text=f"♥  {blood_type}",
-                font=(FONT, 15, "bold"),
+                font=(FONT, 13, "bold"),
                 fg=RED,
                 bg=WHITE,
-            ).pack(pady=(8, 1))
+            ).pack(pady=(4, 0))
 
             donor_label = tk.Label(
                 card_frame,
@@ -127,12 +128,12 @@ class DashboardPage(tk.Frame):
                 fg=MUTED,
                 bg=WHITE,
             )
-            unit_label.pack(pady=(0, 8))
+            unit_label.pack(pady=(0, 4))
 
             self.blood_labels[blood_type] = (donor_label, unit_label)
 
         alerts = tk.Frame(self, bg=BG)
-        alerts.pack(fill="x", padx=30, pady=(8, 10))
+        alerts.pack(fill="x", padx=30, pady=(6, 8))
 
         low_card = card(alerts, side="left", fill="both", expand=True, padx=(0, 6))
         tk.Label(
@@ -152,6 +153,7 @@ class DashboardPage(tk.Frame):
             justify="left",
         )
         self.low_label.pack(anchor="w", padx=14, pady=(0, 8))
+        wrap_to_width(self.low_label)
 
         expiry_card = card(alerts, side="left", fill="both", expand=True, padx=(6, 0))
         tk.Label(
@@ -171,6 +173,7 @@ class DashboardPage(tk.Frame):
             justify="left",
         )
         self.expiry_label.pack(anchor="w", padx=14, pady=(0, 8))
+        wrap_to_width(self.expiry_label)
 
     def _stat_card(self, parent: tk.Misc, title: str, key: str, color: str) -> None:
         frame = card(parent, side="left", expand=True, fill="x", padx=6)
@@ -180,16 +183,16 @@ class DashboardPage(tk.Frame):
             font=(FONT, 9),
             bg=WHITE,
             fg=MUTED,
-        ).pack(pady=(8, 1))
+        ).pack(pady=(4, 0))
 
         value = tk.Label(
             frame,
             text="0",
-            font=(FONT, 20, "bold"),
+            font=(FONT, 17, "bold"),
             bg=WHITE,
             fg=color,
         )
-        value.pack(pady=(0, 8))
+        value.pack(pady=(0, 4))
         self.stat_labels[key] = value
 
     # ------------------------------------------------------------------

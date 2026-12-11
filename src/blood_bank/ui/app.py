@@ -18,6 +18,7 @@ from .mock_services import (
 )
 from .register_page import RegisterPage
 from .requests_page import RequestsPage
+from .scroll_area import ScrollArea
 from .stock_page import StockPage
 from .theme import (
     BG,
@@ -38,8 +39,7 @@ class LifeLinkApp:
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("LifeLink — Blood Bank Manager")
-        self.root.geometry("1200x750")
-        self.root.minsize(1080, 700)
+        self._size_window()
         self.root.configure(bg=BG)
 
         self.db_path = Path(PROJECT_ROOT) / "blood_bank.db"
@@ -52,6 +52,17 @@ class LifeLinkApp:
         self.show_page("dashboard")
         self.refresh_all()
         self._update_status()
+
+    def _size_window(self) -> None:
+        """Open at 1200x750, or smaller so the window fits on the screen."""
+        screen_width = self.root.winfo_screenwidth()
+        screen_height = self.root.winfo_screenheight()
+        width = min(1200, screen_width - 20)
+        # Leave room for the title bar, menu bar and taskbar.
+        height = min(750, screen_height - 110)
+        left = max((screen_width - width) // 2, 0)
+        self.root.geometry(f"{width}x{height}+{left}+0")
+        self.root.minsize(min(1080, width), min(560, height))
 
     # ------------------------------------------------------------------
     # Services
@@ -95,11 +106,11 @@ class LifeLinkApp:
         self._build_main()
 
         self.pages = {}
-        self._add_page("dashboard", DashboardPage(self.content, self))
-        self._add_page("register", RegisterPage(self.content, self))
-        self._add_page("donors", DonorsPage(self.content, self))
-        self._add_page("stock", StockPage(self.content, self))
-        self._add_page("requests", RequestsPage(self.content, self))
+        self._add_page("dashboard", DashboardPage(self.content.body, self))
+        self._add_page("register", RegisterPage(self.content.body, self))
+        self._add_page("donors", DonorsPage(self.content.body, self))
+        self._add_page("stock", StockPage(self.content.body, self))
+        self._add_page("requests", RequestsPage(self.content.body, self))
 
     def _build_sidebar(self) -> None:
         self.sidebar = tk.Frame(self.root, bg=DARK_RED, width=230)
@@ -112,7 +123,7 @@ class LifeLinkApp:
             font=(FONT, 44),
             bg=DARK_RED,
             fg=WHITE,
-        ).pack(pady=(24, 0))
+        ).pack(pady=(10, 0))
 
         tk.Label(
             self.sidebar,
@@ -129,7 +140,7 @@ class LifeLinkApp:
             font=(FONT, 9, "italic"),
             bg=DARK_RED,
             fg="#FFDDE1",
-        ).pack(pady=(0, 24))
+        ).pack(pady=(0, 12))
 
         self.nav_buttons: dict[str, tk.Button] = {}
         for label, page in (
@@ -150,7 +161,7 @@ class LifeLinkApp:
                 font=(FONT, 11),
                 bd=0,
                 padx=20,
-                pady=13,
+                pady=10,
                 anchor="w",
                 cursor="hand2",
             )
@@ -164,7 +175,7 @@ class LifeLinkApp:
             bg=DARK_RED,
             fg=WHITE,
             justify="center",
-        ).pack(side="bottom", pady=28)
+        ).pack(side="bottom", pady=14)
 
     def _build_main(self) -> None:
         self.main = tk.Frame(self.root, bg=BG)
@@ -227,7 +238,7 @@ class LifeLinkApp:
             cursor="hand2",
         ).pack(side="right", padx=(0, 8))
 
-        self.content = tk.Frame(self.main, bg=BG)
+        self.content = ScrollArea(self.main)
         self.content.pack(fill="both", expand=True)
 
     def _add_page(self, name: str, page: tk.Frame) -> None:
@@ -255,11 +266,14 @@ class LifeLinkApp:
         )
 
         page.refresh()
+        self.content.show(page)
 
     def refresh_all(self) -> None:
         """Refresh every page after a data-changing action."""
         for page in self.pages.values():
             page.refresh()
+        # Alert text may have changed height.
+        self.content.after_idle(self.content.fit)
 
     # ------------------------------------------------------------------
     # Mode and demo data
