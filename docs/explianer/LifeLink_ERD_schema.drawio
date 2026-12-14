@@ -1,0 +1,175 @@
+<mxfile host="Electron">
+  <diagram name="LifeLink ERD Chen" id="lifelink-erd-chen-v7">
+    <mxGraphModel dx="2231" dy="1602" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="2150" pageHeight="1620" math="0" shadow="0" adaptiveColors="none">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="t1" parent="1" style="text;html=1;fontSize=20;fontStyle=1;align=left;fontColor=#000000;" value="LifeLink - ERD&amp;nbsp;" vertex="1">
+          <mxGeometry height="30" width="700" x="40" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="donors" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=3;fontSize=14;fontStyle=1;fontColor=#000000;" value="DONORS" vertex="1">
+          <mxGeometry height="80" width="210" x="595" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="requests" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=3;fontSize=14;fontStyle=1;fontColor=#000000;" value="REQUESTS" vertex="1">
+          <mxGeometry height="80" width="210" x="595" y="1140" as="geometry" />
+        </mxCell>
+        <mxCell id="units" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=3;fontSize=14;fontStyle=1;fontColor=#000000;" value="BLOOD_UNITS" vertex="1">
+          <mxGeometry height="80" width="230" x="1615" y="790" as="geometry" />
+        </mxCell>
+        <mxCell id="donates" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontStyle=1;fontColor=#000000;" value="DONATES" vertex="1">
+          <mxGeometry height="104" width="175" x="1052" y="548" as="geometry" />
+        </mxCell>
+        <mxCell id="fulfills" parent="1" style="rhombus;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontStyle=1;fontColor=#000000;" value="FULFILLS" vertex="1">
+          <mxGeometry height="104" width="185" x="1048" y="1008" as="geometry" />
+        </mxCell>
+        <mxCell id="d_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;fontStyle=4;" value="id" vertex="1">
+          <mxGeometry height="54" width="168" x="331" y="208" as="geometry" />
+        </mxCell>
+        <mxCell id="d_name" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="name" vertex="1">
+          <mxGeometry height="54" width="168" x="521" y="208" as="geometry" />
+        </mxCell>
+        <mxCell id="d_blood_type" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="blood_type" vertex="1">
+          <mxGeometry height="54" width="168" x="711" y="208" as="geometry" />
+        </mxCell>
+        <mxCell id="d_birth_date" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="birth_date" vertex="1">
+          <mxGeometry height="54" width="168" x="901" y="208" as="geometry" />
+        </mxCell>
+        <mxCell id="d_weight_kg" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="weight_kg" vertex="1">
+          <mxGeometry height="54" width="168" x="331" y="678" as="geometry" />
+        </mxCell>
+        <mxCell id="d_phone" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="phone" vertex="1">
+          <mxGeometry height="54" width="168" x="521" y="678" as="geometry" />
+        </mxCell>
+        <mxCell id="d_last_donation" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="last_donation" vertex="1">
+          <mxGeometry height="54" width="168" x="711" y="678" as="geometry" />
+        </mxCell>
+        <mxCell id="d_age" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;dashed=1;" value="age" vertex="1">
+          <mxGeometry height="54" width="168" x="901" y="678" as="geometry" />
+        </mxCell>
+        <mxCell id="q_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;fontStyle=4;" value="id" vertex="1">
+          <mxGeometry height="54" width="168" x="331" y="918" as="geometry" />
+        </mxCell>
+        <mxCell id="q_hospital" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="hospital" vertex="1">
+          <mxGeometry height="54" width="168" x="521" y="918" as="geometry" />
+        </mxCell>
+        <mxCell id="q_blood_type" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="blood_type" vertex="1">
+          <mxGeometry height="54" width="168" x="711" y="918" as="geometry" />
+        </mxCell>
+        <mxCell id="q_units" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="units" vertex="1">
+          <mxGeometry height="54" width="168" x="901" y="918" as="geometry" />
+        </mxCell>
+        <mxCell id="q_urgent" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="urgent" vertex="1">
+          <mxGeometry height="54" width="168" x="426" y="1388" as="geometry" />
+        </mxCell>
+        <mxCell id="q_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="status" vertex="1">
+          <mxGeometry height="54" width="168" x="616" y="1388" as="geometry" />
+        </mxCell>
+        <mxCell id="q_created_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="created_at" vertex="1">
+          <mxGeometry height="54" width="168" x="806" y="1388" as="geometry" />
+        </mxCell>
+        <mxCell id="u_id" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;fontStyle=4;" value="id" vertex="1">
+          <mxGeometry height="54" width="168" x="1373" y="568" as="geometry" />
+        </mxCell>
+        <mxCell id="u_barcode" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="barcode" vertex="1">
+          <mxGeometry height="54" width="168" x="1555" y="568" as="geometry" />
+        </mxCell>
+        <mxCell id="u_blood_type" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="blood_type" vertex="1">
+          <mxGeometry height="54" width="168" x="1737" y="568" as="geometry" />
+        </mxCell>
+        <mxCell id="u_collected" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="collected" vertex="1">
+          <mxGeometry height="54" width="168" x="1919" y="568" as="geometry" />
+        </mxCell>
+        <mxCell id="u_expires" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="expires" vertex="1">
+          <mxGeometry height="54" width="168" x="1464" y="1038" as="geometry" />
+        </mxCell>
+        <mxCell id="u_status" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="status" vertex="1">
+          <mxGeometry height="54" width="168" x="1646" y="1038" as="geometry" />
+        </mxCell>
+        <mxCell id="u_issued_at" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;fontSize=12;fontColor=#000000;" value="issued_at" vertex="1">
+          <mxGeometry height="54" width="168" x="1828" y="1038" as="geometry" />
+        </mxCell>
+        <mxCell id="l1" edge="1" parent="1" source="donors" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="d_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l2" edge="1" parent="1" source="donors" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="d_name">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l3" edge="1" parent="1" source="donors" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="d_blood_type">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l4" edge="1" parent="1" source="donors" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="d_birth_date">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l5" edge="1" parent="1" source="donors" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="d_weight_kg">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l6" edge="1" parent="1" source="donors" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="d_phone">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l7" edge="1" parent="1" source="donors" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="d_last_donation">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l8" edge="1" parent="1" source="donors" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;dashed=1;" target="d_age">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l9" edge="1" parent="1" source="requests" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="q_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l10" edge="1" parent="1" source="requests" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="q_hospital">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l11" edge="1" parent="1" source="requests" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="q_blood_type">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l12" edge="1" parent="1" source="requests" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="q_units">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l13" edge="1" parent="1" source="requests" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="q_urgent">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l14" edge="1" parent="1" source="requests" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="q_status">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l15" edge="1" parent="1" source="requests" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="q_created_at">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l16" edge="1" parent="1" source="units" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="u_id">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l17" edge="1" parent="1" source="units" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="u_barcode">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l18" edge="1" parent="1" source="units" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="u_blood_type">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l19" edge="1" parent="1" source="units" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="u_collected">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l20" edge="1" parent="1" source="units" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="u_expires">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l21" edge="1" parent="1" source="units" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="u_status">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l22" edge="1" parent="1" source="units" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="u_issued_at">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l23" edge="1" parent="1" source="donors" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="donates">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l24" edge="1" parent="1" source="donates" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="units">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l25" edge="1" parent="1" source="requests" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="fulfills">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="l26" edge="1" parent="1" source="fulfills" style="endArrow=none;html=1;strokeColor=#000000;strokeWidth=1.5;fontSize=13;fontStyle=1;fontColor=#000000;" target="units">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="note" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;align=left;verticalAlign=top;spacingLeft=10;spacingTop=8;fontSize=11;fontColor=#000000;" value="Rectangle = entity || Ellipse = attribute&amp;nbsp; || Diamond = relationship || Underlined = primary key   Cardinality 1 : N&lt;br&gt;Double line = total participation&amp;nbsp; || Dashed ellipse = derived attribute" vertex="1">
+          <mxGeometry height="80" width="2070" x="40" y="1490" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
